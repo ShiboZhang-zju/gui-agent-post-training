@@ -1,0 +1,69 @@
+# Milestone 1 - GUI grounding SFT (full-ish run).
+#
+#   screenshot + instruction  ->  click(x=0.7310, y=0.1240)
+#
+# Every knob the trainer reads lives in this file; `src/gui_post_training/
+# train_sft.py` only wires them together.
+
+# --- model / data -----------------------------------------------------------
+model_name_or_path: Qwen/Qwen2.5-VL-3B-Instruct
+dataset_path: data/aguvis_grounding/train.jsonl
+eval_dataset_path: data/aguvis_grounding/validation.jsonl
+output_dir: outputs/exp004_grounding_midres
+seed: 42
+
+# Override to change the output contract. When omitted, the default from
+# `gui_post_training.dataset.GROUNDING_SYSTEM_PROMPT` is used. Whatever you pick
+# MUST be identical at training and evaluation time - pass the same value to
+# `eval_grounding.py --system-prompt`.
+# system_prompt: "You are a GUI grounding assistant. ..."
+
+# --- multimodal resolution budget -------------------------------------------
+# These two bound how many tokens one screenshot becomes, which is the single
+# biggest lever on GPU memory for GUI SFT (see docs/m1_gui_grounding.md).
+# 28 = Qwen2.5-VL patch size; values are kept as multiples of 28*28 = 784.
+min_pixels: 3136              # 4 * 28 * 28
+max_pixels: 589824
+# Samples longer than this are dropped (never truncated: cutting the token
+# stream would desynchronise it from `pixel_values`).
+max_length: 3072
+
+# --- optimization -----------------------------------------------------------
+num_train_epochs: 1
+max_steps: -1                 # -1 = run the full epoch(s)
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+learning_rate: 1.0e-4
+weight_decay: 0.0
+warmup_ratio: 0.03
+lr_scheduler_type: cosine
+max_grad_norm: 1.0
+adam_beta2: 0.95
+optim: adamw_torch
+
+# --- runtime ---------------------------------------------------------------
+bf16: true
+gradient_checkpointing: true
+attn_implementation: sdpa      # use flash_attention_2 when it is installed
+dataloader_num_workers: 0
+logging_steps: 10
+save_strategy: steps
+save_steps: 200
+save_total_limit: 2
+eval_strategy: "no"
+report_to: []
+disable_tqdm: false
+
+# --- LoRA -------------------------------------------------------------------
+# Attached to the *language model* projections only: the vision tower has
+# `gate_proj/up_proj/down_proj` names of its own, so a plain suffix list would
+# silently add adapters there too.
+lora:
+  enabled: true
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  bias: none
+  task_type: CAUSAL_LM
+  target_modules: '^model\.language_model\..*(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj)$'

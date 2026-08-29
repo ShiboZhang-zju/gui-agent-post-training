@@ -1,0 +1,37 @@
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+.venv/
+venv/
+
+# --- Testing / tooling ------------------------------------------------------
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# --- Experiment outputs: never commit checkpoints or metrics ----------------
+outputs/
+runs/
+wandb/
+
+# --- Data: prepared screenshots / manifests are large and reproducible ------
+data/
+
+# --- Model weights ----------------------------------------------------------
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.gguf
+
+# --- Editor / OS ------------------------------------------------------------
+.idea/
+.vscode/
+.DS_Store
+*.swp

@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gui-post-training"
+version = "0.1.0"
+description = "Learning project: post-training GUI agents, from grounding SFT to agentic RL."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+# Lower bounds only: these are the versions Milestone 1 was developed and
+# verified against, not a hard pin. The exact verified set is recorded in
+# README.md under "Environment".
+dependencies = [
+  "torch>=2.5.1",
+  "transformers>=4.57.0",
+  "datasets>=4.0.0",
+  "accelerate>=0.34.0",
+  "peft>=0.19.0",
+  "qwen-vl-utils>=0.0.14",
+  "pillow>=10.0.0",
+  "pyyaml>=6.0",
+  "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+gui-train-sft = "gui_post_training.train_sft:main"
+gui-eval-grounding = "gui_post_training.eval_grounding:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests", "scripts"]
+addopts = "-ra"

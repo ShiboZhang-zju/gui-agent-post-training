@@ -1,0 +1,63 @@
+# Milestone 1 - SMOKE run.
+#
+# Purpose: prove that forward / backward / optimizer / checkpoint saving all
+# work end-to-end in a couple of minutes. It is NOT meant to produce a useful
+# model - the loss will barely move on 8 steps.
+#
+# Differences from `qwen2_5_vl_3b_grounding.yaml`:
+#   * 32 training samples instead of the full subset
+#   * max_steps=8 instead of a full epoch
+#   * a much smaller pixel budget (fast on CPU, fits in small GPU memory)
+#   * smaller LoRA rank
+#   * bf16 off, so the run also works without a CUDA GPU
+
+model_name_or_path: Qwen/Qwen2.5-VL-3B-Instruct
+dataset_path: data/aguvis_grounding/train.jsonl
+eval_dataset_path: data/aguvis_grounding/validation.jsonl
+output_dir: outputs/exp001_grounding_sft_smoke
+seed: 42
+
+# --- multimodal resolution budget -------------------------------------------
+min_pixels: 3136              # 4 * 28 * 28
+max_pixels: 401408            # 512 * 28 * 28  -> ~128 image tokens per sample
+max_length: 1024
+
+# --- optimization -----------------------------------------------------------
+num_train_epochs: 1
+max_steps: 8
+max_samples: 32               # cap the training set
+eval_max_samples: 8
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 2
+learning_rate: 1.0e-4
+weight_decay: 0.0
+warmup_ratio: 0.1
+lr_scheduler_type: cosine
+max_grad_norm: 1.0
+adam_beta2: 0.95
+optim: adamw_torch
+
+# --- runtime ---------------------------------------------------------------
+bf16: false                   # keep the smoke run runnable on CPU
+gradient_checkpointing: true
+attn_implementation: sdpa
+dataloader_num_workers: 0
+logging_steps: 1
+save_strategy: steps
+save_steps: 4
+save_total_limit: 1
+eval_strategy: "no"
+report_to: []
+disable_tqdm: false
+
+# --- LoRA -------------------------------------------------------------------
+lora:
+  enabled: true
+  r: 8
+  alpha: 16
+  dropout: 0.05
+  bias: none
+  task_type: CAUSAL_LM
+  target_modules: '^model\.language_model\..*(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj)$'
